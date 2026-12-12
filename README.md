@@ -116,7 +116,7 @@ and run on CPU.
   architecture, sample size, split ratio and seed set.
 - Different optimiser (Adam + L-BFGS instead of Levenberg–Marquardt)
   and different random number streams (NumPy/PyTorch vs MATLAB), so
-  exact MSE values differ; see `复现对比报告.md` for a detailed
+  exact MSE values differ; see `REPRODUCTION_REPORT.md` for a detailed
   side-by-side comparison.
 - The transfer experiment additionally averages a 10-seed ensemble
   with weight decay 1e-6 (the thesis used single networks). This is
