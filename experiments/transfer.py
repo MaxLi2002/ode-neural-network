@@ -6,6 +6,14 @@ maximum training degree in {2, 4, 7, 9, 12}, then test — without any
 further training — on unseen exponential / trigonometric forcing
 terms. Also saves prediction-vs-RK4 plots for exp(x) and sin(pi*x)
 at training degree 4 (thesis Figs. 15-16).
+
+Each degree uses a 10-member ensemble (init seeds 3-12, small weight
+decay 1e-6, predictions averaged). Single networks give jagged
+sin(pi*x) predictions (MSE ~1e-2, worse than the thesis 2.16e-03);
+seed averaging plus the smoothness prior brings the ensemble to
+MSE ~9e-4 with a smooth curve. See src/train.py module docstring,
+including why a hand-written Levenberg-Marquardt (which fits the
+training data far more precisely) makes transfer worse, not better.
 """
 from __future__ import annotations
 
@@ -20,7 +28,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from src.data import TRANSFER_FUNCTIONS, function_sample, polynomial_dataset
-from src.train import mse, predict, split_dataset, train_model
+from src.train import mse, predict, split_dataset, train_ensemble
 
 DEGREES = [2, 4, 7, 9, 12]
 NODES = 30
@@ -33,7 +41,7 @@ def main() -> None:
     for degree in DEGREES:
         X, Y, _ = polynomial_dataset(300, NODES, degree, seed=SEED)
         Xtr, Ytr, Xte, Yte = split_dataset(X, Y, seed=SEED)
-        model = train_model(Xtr, Ytr, activation="tanh", seed=SEED)
+        model = train_ensemble(Xtr, Ytr, activation="tanh")
         models[degree] = model
         print(f"degree={degree}: polynomial test MSE={mse(model, Xte, Yte):.3e}")
         for name, f in TRANSFER_FUNCTIONS.items():
@@ -68,7 +76,7 @@ def main() -> None:
         axes[0].plot(x, Yt[0], label="RK4 ground truth")
         axes[0].plot(x, pred, "--", label="Network prediction")
         axes[0].set_xlabel("x"); axes[0].set_ylabel("u(x)")
-        axes[0].set_title(f"f(x) = {name} (trained on degree-4 polynomials)")
+        axes[0].set_title(f"f(x) = {name} (degree-4 polynomials, 10-seed ensemble)")
         axes[0].legend(); axes[0].grid(alpha=0.3)
         axes[1].semilogy(x, np.abs(pred - Yt[0]) + 1e-16)
         axes[1].set_xlabel("x"); axes[1].set_ylabel("|error|")

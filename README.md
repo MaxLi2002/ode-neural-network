@@ -38,28 +38,39 @@ Runge–Kutta (RK4) solver, validated against an analytic solution
 - **Optimiser**: the thesis used Levenberg–Marquardt (LM) in MATLAB.
   PyTorch has no built-in LM, so this reproduction uses Adam
   (3000 epochs, lr 2e-3, cosine decay) followed by an L-BFGS polish,
-  in double precision. LM is a second-order method tailored to
-  small non-linear least-squares problems and typically reaches
-  lower MSE than first-order methods, so absolute MSE values here
-  are higher than in the thesis; the qualitative conclusions are
-  what we check.
+  in double precision. A hand-written LM was also tried: it drives
+  the polynomial training MSE to ~1e-10, but zero-shot transfer to
+  `sin(pi*x)` gets *worse* (MSE ~0.12) — the fully converged network
+  overfits the polynomial training distribution. Transfer quality is
+  limited by generalisation, not optimisation precision.
+- **Ensemble (transfer experiment)**: each training degree uses 10
+  networks differing only in initialisation seed (3–12), trained
+  with a small weight decay (1e-6) and averaged at prediction time.
+  Single networks give jagged `sin(pi*x)` predictions (MSE ~1e-2);
+  seed averaging plus the smoothness prior gives a smooth curve at
+  MSE **8.92e-04**, below the thesis value of 2.16e-03. The
+  tanh-vs-ReLU comparison keeps single networks with no weight
+  decay, as a like-for-like reproduction.
 
 ## Key findings (reproduction)
 
 1. **tanh vs ReLU** (5 seeds × 6 configurations, paired t-test):
-   tanh mean test MSE **9.17e-07**, ReLU **1.19e-05** — tanh is
-   ~13x better, **t(4) = 4.49, p = 0.011**, confirming the thesis
+   tanh mean test MSE **9.10e-07**, ReLU **1.21e-05** — tanh is
+   ~13x better, **t(4) = 4.39, p = 0.012**, confirming the thesis
    conclusion (thesis under LM: tanh ~1.4e-8, ReLU ~3.4e-5,
    t(4) = 3.04, p = 0.038).
-2. **Zero-shot transfer**: a network trained only on degree-4
-   polynomials solves unseen forcing terms, e.g. `f(x) = exp(x)`
-   at MSE **2.65e-06** and `f(x) = sin(x^2)` at **1.27e-05**
+2. **Zero-shot transfer** (10-seed ensemble): trained only on
+   degree-4 polynomials, the ensemble solves unseen forcing terms —
+   `f(x) = sin(pi*x)` at MSE **8.92e-04** with a smooth prediction
+   curve (thesis: 2.16e-03; a single network here gives ~2.2e-02
+   and a jagged curve), `f(x) = exp(x)` at **6.48e-06** and
+   `f(x) = sin(x^2)` at **4.65e-07**
    (see `results/transfer_exp.png`, `results/transfer_sin.png`).
 3. **Degree dependence**: transfer MSE generally decreases as the
    maximum training polynomial degree grows from 2 to 12
-   (e.g. `sin(pi*x)`: 8.32e-01 → 6.23e-04 at degree 9, slight
-   rebound at degree 12), consistent with Taylor-series convergence
-   and the Runge phenomenon at very high degrees
+   (e.g. `sin(pi*x)`: 2.83e-02 → 2.06e-04 at degree 9, slight
+   rebound to 3.29e-04 at degree 12), consistent with Taylor-series
+   convergence and the Runge phenomenon at very high degrees
    (see `results/degree_dependence.png`).
 
 The thesis found: (1) tanh significantly outperforms ReLU across
@@ -76,7 +87,7 @@ high degrees consistent with the Runge phenomenon.
 ```
 src/data.py        RK4 solver, synthetic polynomial dataset, transfer functions
 src/model.py       Two-hidden-layer MLP (tanh/ReLU, Xavier init)
-src/train.py       Training loop (Adam + L-BFGS), MSE, 70/30 split
+src/train.py       Training loop (Adam + L-BFGS), ensemble, MSE, 70/30 split
 experiments/
   quickstart.py              Train one benchmark network, report test MSE
   activation_comparison.py   tanh vs ReLU, 5 seeds x 6 configurations, paired t-test
@@ -91,9 +102,9 @@ python -m venv .venv
 source .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 
-python experiments/quickstart.py              # ~1 minute
-python experiments/transfer.py                # 5 networks + plots
-python experiments/activation_comparison.py   # 60 networks, longest
+python experiments/quickstart.py              # 1 network, ~15 seconds
+python experiments/transfer.py                # 5 degrees x 10-seed ensembles + plots, ~6 minutes
+python experiments/activation_comparison.py   # 60 networks, ~6 minutes
 ```
 
 All experiments use fixed random seeds (3–7, matching the thesis)
@@ -107,6 +118,12 @@ and run on CPU.
   and different random number streams (NumPy/PyTorch vs MATLAB), so
   exact MSE values differ; see `复现对比报告.md` for a detailed
   side-by-side comparison.
+- The transfer experiment additionally averages a 10-seed ensemble
+  with weight decay 1e-6 (the thesis used single networks). This is
+  a deliberate, disclosed deviation: without it, single-network
+  `sin(pi*x)` transfer is jagged and ~10x worse than the thesis;
+  with it, the curve is smooth and the MSE is below the thesis
+  value. Architecture, training data and split are unchanged.
 
 ## Citation
 
