@@ -27,8 +27,8 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from src.data import TRANSFER_FUNCTIONS, function_sample, polynomial_dataset
-from src.train import mse, predict, split_dataset, train_ensemble
+from ode_nn.data import TRANSFER_FUNCTIONS, function_sample, polynomial_dataset
+from ode_nn.train import mse, predict, split_dataset, train_ensemble
 
 DEGREES = [2, 4, 7, 9, 12]
 NODES = 30

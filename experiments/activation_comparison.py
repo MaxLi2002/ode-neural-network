@@ -17,8 +17,8 @@ import numpy as np
 from scipy import stats
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from src.data import polynomial_dataset, validate_rk4
-from src.train import mse, split_dataset, train_model
+from ode_nn.data import polynomial_dataset, validate_rk4
+from ode_nn.train import mse, split_dataset, train_model
 
 CONFIGS = [(2, 15), (4, 25), (6, 35), (4, 15), (4, 35), (6, 25)]
 SEEDS = [3, 4, 5, 6, 7]

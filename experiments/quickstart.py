@@ -9,8 +9,8 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from src.data import polynomial_dataset, validate_rk4
-from src.train import mse, split_dataset, train_model
+from ode_nn.data import polynomial_dataset, validate_rk4
+from ode_nn.train import mse, split_dataset, train_model
 
 
 def main() -> None:

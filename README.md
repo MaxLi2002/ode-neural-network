@@ -82,29 +82,115 @@ of analytic functions; (3) transfer MSE decreases as the maximum
 training polynomial degree increases, with a slight rebound at very
 high degrees consistent with the Runge phenomenon.
 
+## Installation and quick start
+
+The code is packaged as `ode-nn` (import name `ode_nn`), Python
+>= 3.10, depending only on NumPy and PyTorch. Pre-trained weights
+ship with the package, so solving needs no training:
+
+```bash
+git clone https://github.com/MaxLi2002/ode-neural-network
+cd ode-neural-network
+pip install -e .
+```
+
+```python
+import numpy as np
+from ode_nn import solve_ode
+
+x, u = solve_ode(lambda t: np.sin(np.pi * t))
+# x: 30 equally spaced grid points on [-1, 1]
+# u: predicted solution values on x
+```
+
+### Scope — read this first
+
+This package solves **one specific ODE family**, the one from the
+dissertation: a first-order linear non-homogeneous ODE
+
+```
+u' = -u + f(x),   x in [-1, 1],   u(-1) = 0
+```
+
+(constant coefficient a = 1, fixed interval, zero initial
+condition). You supply only the forcing term `f(x)`; the network
+returns `u` sampled on the 30-point grid in one forward pass. It
+is **not** a general ODE solver: non-linear or higher-order
+equations, systems, other intervals or initial conditions, and
+a != 1 with the pre-trained weights are out of scope.
+
+### Input and output
+
+- Input `f`: a callable accepting a NumPy array of grid points
+  (e.g. `lambda x: np.sin(np.pi * x)`), or an array of `f` values
+  already sampled on the grid, shape `(30,)` — `ODESolver.solve`
+  additionally accepts batches of shape `(batch, 30)`.
+- Output: `solve_ode` returns `(x, u)`, both shape `(30,)`; `x` is
+  `np.linspace(-1, 1, 30)` and `u` is the predicted solution on it.
+
+### Accuracy
+
+The pre-trained weights are the 10-seed tanh ensemble from the
+transfer experiment (trained on degree-4 polynomial forcing terms
+only). Against the RK4 reference, zero-shot MSE on unseen forcing
+terms is **8.92e-04** for `sin(pi*x)`, **6.48e-06** for `exp(x)`
+and **4.65e-07** for `sin(x^2)`; held-out polynomial test MSE is
+2.16e-06. Forcing terms far outside the training distribution are
+much less accurate (e.g. `exp(exp(x))` MSE ~0.23 in the transfer
+experiment) — treat this as a learned approximation within its
+scope, not a replacement for a numerical solver.
+
+### Retraining / lower-level API
+
+```python
+from ode_nn import ODESolver
+
+solver = ODESolver(ensemble_size=1).fit()   # retrain from scratch
+u = solver.solve(lambda t: np.exp(t))       # u sampled on solver.grid
+print(solver.test_mse_)                     # held-out polynomial test MSE
+print(solver.evaluate(lambda t: np.exp(t))) # MSE vs the RK4 reference
+```
+
+`ensemble_size=10` (the default) reproduces the smooth 10-seed
+ensemble at roughly 10x the training cost of a single network.
+Regenerate the shipped weights with
+`python scripts/train_pretrained.py` (~1 minute on CPU, writes
+`src/ode_nn/weights.pt`, ~286 KB). Lower-level pieces are
+importable too, e.g.
+`from ode_nn import ODEMLP, polynomial_dataset, rk4_solve, train_model`.
+
 ## Repository layout
 
 ```
-src/data.py        RK4 solver, synthetic polynomial dataset, transfer functions
-src/model.py       Two-hidden-layer MLP (tanh/ReLU, Xavier init)
-src/train.py       Training loop (Adam + L-BFGS), ensemble, MSE, 70/30 split
+pyproject.toml     Package metadata (ode-nn 0.1.0, src layout)
+src/ode_nn/
+  __init__.py      Public API exports
+  solver.py        solve_ode / ODESolver fit/solve interface
+  weights.pt       Pre-trained 10-seed ensemble weights (~286 KB)
+  data.py          RK4 solver, synthetic polynomial dataset, transfer functions
+  model.py         Two-hidden-layer MLP (tanh/ReLU, Xavier init)
+  train.py         Training loop (Adam + L-BFGS), ensemble, MSE, 70/30 split
 experiments/
   quickstart.py              Train one benchmark network, report test MSE
   activation_comparison.py   tanh vs ReLU, 5 seeds x 6 configurations, paired t-test
   transfer.py                Zero-shot transfer + degree dependence, plots
 results/           Figures and JSON result tables from the runs above
+scripts/
+  train_pretrained.py        Regenerate src/ode_nn/weights.pt
+tests/             pytest unit tests (data, model, solver API)
 ```
 
-## Running
+## Running the experiments
 
 ```bash
 python -m venv .venv
 source .venv/bin/activate        # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
+pip install -e ".[experiments,dev]"
 
 python experiments/quickstart.py              # 1 network, ~15 seconds
 python experiments/transfer.py                # 5 degrees x 10-seed ensembles + plots, ~6 minutes
 python experiments/activation_comparison.py   # 60 networks, ~6 minutes
+pytest                                        # unit tests
 ```
 
 All experiments use fixed random seeds (3–7, matching the thesis)

@@ -1,0 +1,37 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ode-nn"
+version = "0.1.0"
+description = "A neural network that learns to solve u' = -u + f(x): PyTorch reproduction of a Brunel BSc dissertation on deep neural networks for ODE solution"
+readme = "README.md"
+requires-python = ">=3.10"
+keywords = ["ode", "neural-network", "pytorch", "scientific-machine-learning"]
+dependencies = [
+    "numpy>=1.26",
+    "torch>=2.2",
+]
+
+[project.optional-dependencies]
+# Only needed to re-run the scripts in experiments/
+experiments = [
+    "scipy>=1.11",
+    "matplotlib>=3.8",
+]
+dev = [
+    "pytest>=7",
+]
+
+[project.urls]
+Homepage = "https://github.com/MaxLi2002/ode-neural-network"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+ode_nn = ["weights.pt"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
