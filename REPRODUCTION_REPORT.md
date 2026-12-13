@@ -1,8 +1,6 @@
 # Reproduction Report: Deep Neural Network for ODE Solution
 
-Thesis: Ruixin Li, *Deep Neural Network for Ordinary Differential Equation (ODE) Solution* (BSc Mathematics for Data Science dissertation, Brunel University London, 2026, supervised by Professor Matthias Maischak; original implementation in MATLAB).
-
-Reproduction: Python (NumPy + PyTorch), published at [github.com/MaxLi2002/ode-neural-network](https://github.com/MaxLi2002/ode-neural-network).
+Python reproduction of my BSc dissertation on deep neural networks for ODE solutions (Brunel University London, 2026).
 
 ## 1. Thesis settings vs reproduction settings
 
